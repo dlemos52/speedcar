@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>SpeedCar - Sistema da Oficina</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+
+<style>
+body{
+    margin:0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: url('bg.png') no-repeat center center fixed;
+    background-size: cover;
+}
+.overlay{
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index:-1;
+}
+.navbar-custom{ background: rgba(0,0,0,0.9); }
+.nav-btn{
+    color:#ccc;
+    text-decoration:none;
+    text-align:center;
+    font-size:14px;
+    cursor:pointer;
+}
+.nav-btn i{ font-size:22px; display:block; }
+.nav-btn:hover,.nav-btn.active{ color:#ffc107; }
+.nav-btn.sair{ color:#dc3545; }
+
+main{ padding:30px 15px; }
+.section{
+    display:none;
+    max-width:1200px;
+    margin:auto;
+    background: rgba(0,0,0,0.88);
+    padding:30px;
+    border-radius:12px;
+    color:#fff;
+}
+.section.active{ display:block; }
+.section h2{ color:#ffc107; }
+.table{ color:#fff; }
+</style>
+</head>
+
+<body>
+<div class="overlay"></div>
+
+<audio id="somBackup" src="backup.mp3"></audio>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-dark navbar-custom navbar-expand-lg">
+<div class="container-fluid">
+<span class="navbar-brand text-warning fw-bold">SpeedCar</span>
+
+<button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#menu">
+<span class="navbar-toggler-icon"></span>
+</button>
+
+<div class="collapse navbar-collapse justify-content-center gap-4" id="menu">
+<a class="nav-btn active" onclick="showSection('cliente',this)">
+<i class="bi bi-person-plus-fill"></i>Cliente
+</a>
+<a class="nav-btn" onclick="showSection('servico',this)">
+<i class="bi bi-tools"></i>Serviço
+</a>
+<a class="nav-btn" onclick="showSection('orcamento',this)">
+<i class="bi bi-receipt-cutoff"></i>Orçamento
+</a>
+<a class="nav-btn" onclick="showSection('relatorio',this)">
+<i class="bi bi-bar-chart-fill"></i>Relatório
+</a>
+<a class="nav-btn" onclick="showSection('backup',this)">
+<i class="bi bi-database-down"></i>Backup
+</a>
+<a class="nav-btn sair" onclick="location.reload()">
+<i class="bi bi-box-arrow-right"></i>Sair
+</a>
+</div>
+</div>
+</nav>
+
+<main>
+
+<!-- CLIENTES -->
+<section id="cliente" class="section active">
+<h2>Cadastro de Cliente</h2>
+
+<form id="formCliente" class="row g-3 mb-4">
+<div class="col-md-6"><input id="nome" class="form-control" placeholder="Nome" required></div>
+<div class="col-md-3"><input id="telefone" class="form-control" placeholder="Telefone"></div>
+<div class="col-md-3"><input id="data" type="date" class="form-control"></div>
+<div class="col-12"><input id="email" class="form-control" placeholder="Email"></div>
+<div class="col-12"><button class="btn btn-success">Salvar</button></div>
+</form>
+
+<table class="table table-striped">
+<thead>
+<tr>
+<th>Nome</th><th>Telefone</th><th>Email</th><th>Data</th><th>Ações</th>
+</tr>
+</thead>
+<tbody id="listaClientes"></tbody>
+</table>
+</section>
+
+<!-- SERVIÇOS -->
+<section id="servico" class="section">
+<h2>Cadastro de Serviço</h2>
+
+<form id="formServico" class="row g-3 mb-4">
+<div class="col-md-6"><select id="clienteServico" class="form-select" required></select></div>
+<div class="col-md-3"><input id="placa" class="form-control" placeholder="Placa"></div>
+<div class="col-md-3"><input id="dataServico" type="date" class="form-control"></div>
+
+<div class="col-md-6"><textarea id="descProblema" class="form-control" placeholder="Descrição do Problema"></textarea></div>
+<div class="col-md-6"><textarea id="descServico" class="form-control" placeholder="Descrição do Serviço"></textarea></div>
+
+<div class="col-md-4">
+<select id="situacao" class="form-select">
+<option>Aberto</option>
+<option>Em andamento</option>
+<option>Finalizado</option>
+</select>
+</div>
+
+<div class="col-md-4"><input id="valor" class="form-control" placeholder="Valor"></div>
+<div class="col-md-4 d-grid"><button class="btn btn-success">Salvar</button></div>
+</form>
+
+<table class="table table-striped">
+<thead>
+<tr>
+<th>Cliente</th><th>Placa</th><th>Status</th><th>Valor</th><th>Ações</th>
+</tr>
+</thead>
+<tbody id="listaServicos"></tbody>
+</table>
+</section>
+
+<!-- ORÇAMENTO -->
+<section id="orcamento" class="section">
+<h2>Orçamentos</h2>
+
+<div id="formOrcamentoBox" class="card p-3 mb-4 d-none bg-dark text-white">
+<h5 class="text-warning">Orçamento do Serviço</h5>
+<p id="infoOrcamento"></p>
+
+<form id="formOrcamento" class="row g-3">
+<input type="hidden" id="orcServicoIndex">
+
+<div class="col-12"><textarea id="orcDescricao" class="form-control" placeholder="Descrição do Orçamento"></textarea></div>
+
+<div class="col-md-3"><input id="orcValor" class="form-control" placeholder="Valor"></div>
+<div class="col-md-3">
+<select id="orcPagamento" class="form-select">
+<option>Crédito</option><option>Débito</option><option>Dinheiro</option><option>Pix</option><option>Proposta</option>
+</select>
+</div>
+<div class="col-md-3">
+<select id="orcStatus" class="form-select">
+<option>Pendente</option><option>Aprovado</option><option>Reprovado</option>
+</select>
+</div>
+<div class="col-md-3 d-grid"><button class="btn btn-success">Salvar</button></div>
+<div class="col-12"><button type="button" class="btn btn-secondary" onclick="fecharOrcamento()">Cancelar</button></div>
+</form>
+</div>
+
+<table class="table table-striped">
+<thead>
+<tr>
+<th>Cliente</th><th>Placa</th><th>Status</th><th>Orçamento</th>
+</tr>
+</thead>
+<tbody id="listaOrcamentos"></tbody>
+</table>
+</section>
+
+<!-- RELATÓRIO -->
+<section id="relatorio" class="section">
+<h2>Relatório</h2>
+
+<table class="table table-bordered">
+<thead class="table-dark">
+<tr>
+<th>Cliente</th><th>Placa</th><th>Status</th><th>Pagamento</th><th>Valor</th>
+</tr>
+</thead>
+<tbody id="listaRelatorio"></tbody>
+<tfoot class="table-secondary">
+<tr>
+<th colspan="4" class="text-end">TOTAL</th>
+<th id="totalRelatorio"></th>
+</tr>
+</tfoot>
+</table>
+</section>
+
+<!-- BACKUP -->
+<section id="backup" class="section">
+<h2>Backup</h2>
+<button class="btn btn-warning" onclick="fazerBackup()">Gerar Backup</button>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+let editCliente=null, editServico=null, editOrc=null;
+const hoje=new Date().toISOString().split('T')[0];
+data.value=dataServico.value=hoje;
+
+const get=(k)=>JSON.parse(localStorage.getItem(k))||[];
+const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+
+function showSection(id,el){
+document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+document.getElementById(id).classList.add('active'); el.classList.add('active');
+if(id==='servico') loadClientes();
+if(id==='orcamento') loadOrc();
+if(id==='relatorio') relatorio();
+}
+
+function loadClientes(){
+clienteServico.innerHTML='<option>Selecione</option>';
+get('clientes').forEach(c=>clienteServico.innerHTML+=`<option>${c.nome}</option>`);
+}
+
+formCliente.onsubmit=e=>{
+e.preventDefault();
+const c=get('clientes');
+const d={nome:nome.value,telefone:telefone.value,email:email.value,data:data.value};
+editCliente!==null?c[editCliente]=d:c.push(d);
+editCliente=null; save('clientes',c); formCliente.reset(); listClientes();
+};
+
+function listClientes(){
+listaClientes.innerHTML='';
+get('clientes').forEach((c,i)=>listaClientes.innerHTML+=`
+<tr>
+<td>${c.nome}</td><td>${c.telefone}</td><td>${c.email}</td><td>${c.data}</td>
+<td>
+<button class="btn btn-warning btn-sm me-1" onclick="editCliente=i, nome.value='${c.nome}', telefone.value='${c.telefone}', email.value='${c.email}', data.value='${c.data}'"><i class="bi bi-pencil"></i></button>
+<button class="btn btn-danger btn-sm" onclick="delCliente(${i})">X</button>
+</td>
+</tr>`);
+}
+function delCliente(i){const c=get('clientes');c.splice(i,1);save('clientes',c);listClientes();}
+
+formServico.onsubmit=e=>{
+e.preventDefault();
+const s=get('servicos');
+const d={cliente:clienteServico.value,placa:placa.value,problema:descProblema.value,servico:descServico.value,status:situacao.value,valor:valor.value};
+editServico!==null?s[editServico]=d:s.push(d);
+editServico=null; save('servicos',s); formServico.reset(); listServicos();
+};
+
+function listServicos(){
+listaServicos.innerHTML='';
+get('servicos').forEach((s,i)=>listaServicos.innerHTML+=`
+<tr>
+<td>${s.cliente}</td><td>${s.placa}</td><td>${s.status}</td><td>${s.valor}</td>
+<td>
+<button class="btn btn-warning btn-sm me-1" onclick="editServico=${i};clienteServico.value='${s.cliente}';placa.value='${s.placa}';descProblema.value='${s.problema}';descServico.value='${s.servico}';situacao.value='${s.status}';valor.value='${s.valor}'"><i class="bi bi-pencil"></i></button>
+<button class="btn btn-danger btn-sm" onclick="delServico(${i})">X</button>
+</td>
+</tr>`);
+}
+function delServico(i){const s=get('servicos');s.splice(i,1);save('servicos',s);listServicos();}
+
+function loadOrc(){
+listaOrcamentos.innerHTML='';
+get('servicos').forEach((s,i)=>{
+const o=get('orcamentos').find(x=>x.i==i);
+listaOrcamentos.innerHTML+=`
+<tr>
+<td>${s.cliente}</td><td>${s.placa}</td><td>${s.status}</td>
+<td>${o?`<button class="btn btn-warning btn-sm" onclick="editOrcamento(${i})">Editar</button>`:`<button class="btn btn-warning btn-sm" onclick="abrirOrcamento(${i})">Orçar</button>`}</td>
+</tr>`;
+});
+}
+
+function abrirOrcamento(i){
+editOrc=null;
+orcServicoIndex.value=i;
+infoOrcamento.innerHTML=`Cliente: ${get('servicos')[i].cliente}`;
+formOrcamentoBox.classList.remove('d-none');
+}
+
+function editOrcamento(i){
+const o=get('orcamentos').find(x=>x.i==i);
+editOrc=get('orcamentos').indexOf(o);
+orcServicoIndex.value=i;
+orcDescricao.value=o.descricao;
+orcValor.value=o.valor;
+orcPagamento.value=o.pagamento;
+orcStatus.value=o.status;
+formOrcamentoBox.classList.remove('d-none');
+}
+
+formOrcamento.onsubmit=e=>{
+e.preventDefault();
+const o=get('orcamentos');
+const d={i:orcServicoIndex.value,descricao:orcDescricao.value,valor:orcValor.value,pagamento:orcPagamento.value,status:orcStatus.value};
+editOrc!==null?o[editOrc]=d:o.push(d);
+editOrc=null; save('orcamentos',o); fecharOrcamento(); loadOrc();
+};
+
+function fecharOrcamento(){formOrcamentoBox.classList.add('d-none');formOrcamento.reset();}
+
+function relatorio(){
+let t=0; listaRelatorio.innerHTML='';
+get('orcamentos').forEach(o=>{
+const s=get('servicos')[o.i]; t+=Number(o.valor||0);
+listaRelatorio.innerHTML+=`<tr><td>${s.cliente}</td><td>${s.placa}</td><td>${o.status}</td><td>${o.pagamento}</td><td>R$ ${Number(o.valor).toFixed(2)}</td></tr>`;
+});
+totalRelatorio.innerText='R$ '+t.toFixed(2);
+}
+
+function fazerBackup(){
+const b=new Blob([JSON.stringify(localStorage,null,2)],{type:'application/json'});
+const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='backup_speedcar.json';a.click();somBackup.play();
+}
+
+listClientes(); listServicos();
+</script>
+
+</body>
+</html>
+
+
